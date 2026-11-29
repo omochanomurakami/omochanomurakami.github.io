@@ -1997,7 +1997,8 @@
             </div>
           </div>
         </div>
-      <p class="note">※ イベント日は上記以外にも特別営業することがあります。2階のレトロゲームフロアは完全予約制です。見たい方は事前にDMをください。</p>
+      <p class="note">ご予約はDM/LINEから！ 買い物/買取のみでもOK! お気軽に〜!!</p>
+      <p class="note">※ イベント日は上記以外にも特別営業することがあります.2階のレトロゲームフロアは完全予約制です。見たい方は事前にDMをください。</p>
       <div class="acc-close-wrap"><button type="button" class="btn btn-blue acc-close-btn" data-acc-close>とじる</button></div>
       </div>
     </div>
@@ -3200,10 +3201,11 @@
       });
     }
     // Real schedule data read from the shop's handwritten monthly
-    // schedule (2026-11). When a date has an entry here it wins over
-    // the rule-based judgement below; months without data fall back
-    // to the rules. Statuses: open / reserve / reserve_am / full /
-    // closed / osaka_trip / event_out / trip.
+    // schedule (2026-11 / 2026-12). When a date has an entry here it
+    // wins over the rule-based judgement below; months without data
+    // fall back to the rules. Statuses: open / reserve / reserve_am /
+    // full / closed / osaka_trip / event_out / trip / reserve_no /
+    // work / event_out2.
     var REAL_2026_11 = {
       '2026-11-01':'closed','2026-11-02':'reserve_am','2026-11-03':'reserve_am','2026-11-04':'reserve_am',
       '2026-11-05':'open','2026-11-06':'osaka_trip','2026-11-07':'event_out','2026-11-08':'reserve',
@@ -3214,7 +3216,16 @@
       '2026-11-25':'reserve','2026-11-26':'open','2026-11-27':'reserve','2026-11-28':'open',
       '2026-11-29':'reserve','2026-11-30':'reserve'
     };
-    function realStatus(d){ return REAL_2026_11[dateKey(d)] || null; }
+    var REAL_2026_12 = {
+      '2026-12-01':'reserve_no','2026-12-02':'reserve_no','2026-12-03':'open','2026-12-04':'closed',
+      '2026-12-05':'closed','2026-12-07':'reserve','2026-12-08':'reserve','2026-12-09':'work',
+      '2026-12-10':'open','2026-12-11':'reserve','2026-12-12':'reserve','2026-12-13':'reserve_no',
+      '2026-12-14':'closed','2026-12-15':'reserve','2026-12-16':'work','2026-12-17':'open',
+      '2026-12-18':'reserve_am','2026-12-21':'closed','2026-12-22':'reserve','2026-12-23':'work',
+      '2026-12-24':'open','2026-12-25':'reserve','2026-12-26':'open','2026-12-27':'closed',
+      '2026-12-28':'closed','2026-12-29':'reserve','2026-12-30':'closed'
+    };
+    function realStatus(d){ return REAL_2026_11[dateKey(d)] || REAL_2026_12[dateKey(d)] || null; }
     var now = new Date();
     var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     var fmtD = new Intl.DateTimeFormat('ja-JP', { month: 'long', day: 'numeric' });
@@ -3251,7 +3262,7 @@
       }
       return;
     }
-    // 1.5) Real schedule data (2026-11) wins over the rules below.
+    // 1.5) Real schedule data (2026-11 / 2026-12) wins over the rules below.
     // 'open' falls through to the regular open-day handling so the
     // in-hours / out-of-hours wording stays exactly as before.
     var rs = realStatus(today);
@@ -3263,6 +3274,9 @@
       if (rs === 'osaka_trip'){ setBoard('state-real', '今日は大阪出張の日！', '予約はDMで相談してね'); return; }
       if (rs === 'event_out'){ setBoard('state-event', '今日は出店日！', '京都・大宮に出店してます'); return; }
       if (rs === 'trip'){ setBoard('state-real', '今日は出張買取のみの日', 'お店はお休みです'); return; }
+      if (rs === 'reserve_no'){ setBoard('state-real', '今日は予約できない日', nextOpenText()); return; }
+      if (rs === 'work'){ setBoard('state-real', '今日は作業日', nextOpenText()); return; }
+      if (rs === 'event_out2'){ setBoard('state-event', '今日は出店日！', 'ながいひるに出店してます'); return; }
     }
     // 2) Regular open day: inside / outside 10:00-19:00
     if (isOpenDay(today)){
@@ -3597,9 +3611,9 @@
         events[el.getAttribute('data-date')] = true;
       });
     }
-    // Real schedule data (2026-11), same table as EXPERIMENT A-2:
-    // an entry here wins over the rule-based judgement; months
-    // without data fall back to the rules.
+    // Real schedule data (2026-11 / 2026-12), same tables as
+    // EXPERIMENT A-2: an entry here wins over the rule-based
+    // judgement; months without data fall back to the rules.
     var REAL_2026_11 = {
       '2026-11-01':'closed','2026-11-02':'reserve_am','2026-11-03':'reserve_am','2026-11-04':'reserve_am',
       '2026-11-05':'open','2026-11-06':'osaka_trip','2026-11-07':'event_out','2026-11-08':'reserve',
@@ -3610,17 +3624,26 @@
       '2026-11-25':'reserve','2026-11-26':'open','2026-11-27':'reserve','2026-11-28':'open',
       '2026-11-29':'reserve','2026-11-30':'reserve'
     };
+    var REAL_2026_12 = {
+      '2026-12-01':'reserve_no','2026-12-02':'reserve_no','2026-12-03':'open','2026-12-04':'closed',
+      '2026-12-05':'closed','2026-12-07':'reserve','2026-12-08':'reserve','2026-12-09':'work',
+      '2026-12-10':'open','2026-12-11':'reserve','2026-12-12':'reserve','2026-12-13':'reserve_no',
+      '2026-12-14':'closed','2026-12-15':'reserve','2026-12-16':'work','2026-12-17':'open',
+      '2026-12-18':'reserve_am','2026-12-21':'closed','2026-12-22':'reserve','2026-12-23':'work',
+      '2026-12-24':'open','2026-12-25':'reserve','2026-12-26':'open','2026-12-27':'closed',
+      '2026-12-28':'closed','2026-12-29':'reserve','2026-12-30':'closed'
+    };
     function heroLine(){
       var now = new Date();
       var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       // Event days keep the existing handling (checked first; the
-      // 2026-11 real data has no overlap with event dates).
+      // 2026-11/12 real data has no overlap with event dates).
       if (events[dateKey(today)]){
         var emins = now.getHours() * 60 + now.getMinutes();
         if (emins >= 600 && emins < 1140) return '今日は営業日や！諏訪ノ森で待ってるで！';
         return 'いらっしゃい！おもちゃの村上へようこそ！';
       }
-      var rs = REAL_2026_11[dateKey(today)] || null;
+      var rs = REAL_2026_11[dateKey(today)] || REAL_2026_12[dateKey(today)] || null;
       if (rs){
         if (rs === 'open'){
           var omins = now.getHours() * 60 + now.getMinutes();
@@ -3634,6 +3657,9 @@
         if (rs === 'osaka_trip') return '今日は店長、大阪に出張中やで！';
         if (rs === 'event_out') return '今日は京都・大宮に出店してるで！お店はお休みや';
         if (rs === 'trip') return '今日は店長、出張買取に出てるで！お店はお休みや';
+        if (rs === 'reserve_no') return '今日は予約あかん日やねん。また別の日に頼むな！';
+        if (rs === 'work') return '今日は店長、作業中やで！お店はお休みや';
+        if (rs === 'event_out2') return '今日はながいひるに出店してるで！お店はお休みや';
       }
       if (isOpenDay(today)){
         var mins = now.getHours() * 60 + now.getMinutes();
