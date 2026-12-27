@@ -1997,7 +1997,7 @@
             </div>
           </div>
         </div>
-      <p class="note">ご予約はDM/LINEから！ 買い物/買取のみでもOK! お気軽に〜!!</p>
+      <p class="note">買物・買取・出張など、なんでもお気軽に！</p>
       <p class="note">※ イベント日は上記以外にも特別営業することがあります.2階のレトロゲームフロアは完全予約制です。見たい方は事前にDMをください。</p>
       <div class="acc-close-wrap"><button type="button" class="btn btn-blue acc-close-btn" data-acc-close>とじる</button></div>
       </div>
@@ -2879,7 +2879,17 @@
       var next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7);
       return next.getMonth() !== d.getMonth();
     }
-    function isOpenDay(d){ return d.getDay() === 4 || isLastSaturday(d); }
+    // January 2027 exceptions from the confirmed monthly schedule:
+    // Sat the 23rd is a make-up OPEN day, and Sat the 30th — the
+    // last Saturday — is closed, so the plain rule gets both wrong.
+    var EXTRA_OPEN_DAYS = { '2027-01-23': true };
+    var FORCED_CLOSED_DAYS = { '2027-01-30': true };
+    function isOpenDay(d){
+      var k = dateKey(d);
+      if (FORCED_CLOSED_DAYS[k]) return false;
+      if (EXTRA_OPEN_DAYS[k]) return true;
+      return d.getDay() === 4 || isLastSaturday(d);
+    }
     var fmtD = new Intl.DateTimeFormat('ja-JP', { month: 'long', day: 'numeric' });
     var fmtW = new Intl.DateTimeFormat('ja-JP', { weekday: 'short' });
     var today = new Date(); today.setHours(0,0,0,0);
@@ -2901,7 +2911,7 @@
       date.textContent = fmtD.format(d) + '（' + fmtW.format(d) + '）';
       var time = document.createElement('span'); time.className = 'time'; time.textContent = '10:00〜19:00';
       var tag = document.createElement('span'); tag.className = 'tagchip' + (d.getDay() === 6 ? ' sat' : '');
-      tag.textContent = d.getDay() === 6 ? '最終土曜' : '木曜レギュラー';
+      tag.textContent = EXTRA_OPEN_DAYS[dateKey(d)] ? '振替OPEN' : (d.getDay() === 6 ? '最終土曜' : '木曜レギュラー');
       row.appendChild(date); row.appendChild(time); row.appendChild(tag);
       if (isToday){
         var t = document.createElement('span'); t.className = 'tagchip today'; t.textContent = '今日オープン！';
@@ -3201,11 +3211,11 @@
       });
     }
     // Real schedule data read from the shop's handwritten monthly
-    // schedule (2026-11 / 2026-12). When a date has an entry here it
-    // wins over the rule-based judgement below; months without data
-    // fall back to the rules. Statuses: open / reserve / reserve_am /
-    // full / closed / osaka_trip / event_out / trip / reserve_no /
-    // work / event_out2.
+    // schedule (2026-11 / 2026-12 / 2027-01). When a date has an entry
+    // here it wins over the rule-based judgement below; months
+    // without data fall back to the rules. Statuses: open / reserve /
+    // reserve_am / full / closed / osaka_trip / event_out / trip /
+    // reserve_no / work / event_out2 / event_out3.
     var REAL_2026_11 = {
       '2026-11-01':'closed','2026-11-02':'reserve_am','2026-11-03':'reserve_am','2026-11-04':'reserve_am',
       '2026-11-05':'open','2026-11-06':'osaka_trip','2026-11-07':'event_out','2026-11-08':'reserve',
@@ -3225,7 +3235,16 @@
       '2026-12-24':'open','2026-12-25':'reserve','2026-12-26':'open','2026-12-27':'closed',
       '2026-12-28':'closed','2026-12-29':'reserve','2026-12-30':'closed'
     };
-    function realStatus(d){ return REAL_2026_11[dateKey(d)] || REAL_2026_12[dateKey(d)] || null; }
+    var REAL_2027_01 = {
+      '2027-01-01':'closed','2027-01-02':'closed','2027-01-03':'closed','2027-01-04':'closed','2027-01-05':'closed',
+      '2027-01-06':'work','2027-01-07':'open','2027-01-08':'reserve','2027-01-09':'reserve','2027-01-10':'closed',
+      '2027-01-11':'closed','2027-01-12':'work','2027-01-13':'work','2027-01-14':'open','2027-01-15':'reserve',
+      '2027-01-16':'reserve','2027-01-17':'reserve','2027-01-18':'reserve','2027-01-19':'work','2027-01-20':'work',
+      '2027-01-21':'open','2027-01-22':'reserve','2027-01-23':'open','2027-01-24':'event_out3','2027-01-25':'reserve',
+      '2027-01-26':'work','2027-01-27':'work','2027-01-28':'open','2027-01-29':'closed','2027-01-30':'closed',
+      '2027-01-31':'closed'
+    };
+    function realStatus(d){ return REAL_2026_11[dateKey(d)] || REAL_2026_12[dateKey(d)] || REAL_2027_01[dateKey(d)] || null; }
     var now = new Date();
     var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     var fmtD = new Intl.DateTimeFormat('ja-JP', { month: 'long', day: 'numeric' });
@@ -3242,7 +3261,13 @@
     function nextOpenText(){
       for (var j = 1; j <= 62; j++){
         var nd = new Date(today.getFullYear(), today.getMonth(), today.getDate() + j);
-        if (isOpenDay(nd) || events[dateKey(nd)] || realStatus(nd) === 'open'){
+        var nrs = realStatus(nd);
+        // A date with real data counts only when it is 'open' (or an
+        // event day): a rule-based open day whose real entry says
+        // otherwise (e.g. 2027-01-30, the last Saturday but closed)
+        // is not an opening day, and a real 'open' day the rule
+        // misses (2027-01-23, make-up OPEN) is.
+        if (events[dateKey(nd)] || (nrs ? nrs === 'open' : isOpenDay(nd))){
           return '次の営業日は' + fmtD.format(nd) + '（' + fmtW.format(nd) + '）';
         }
       }
@@ -3262,11 +3287,24 @@
       }
       return;
     }
-    // 1.5) Real schedule data (2026-11 / 2026-12) wins over the rules below.
-    // 'open' falls through to the regular open-day handling so the
-    // in-hours / out-of-hours wording stays exactly as before.
+    // 1.5) Real schedule data (2026-11 / 2026-12 / 2027-01) wins over
+    // the rules below. A real 'open' day is an opening day even when
+    // the regular rule (Thursday / last Saturday) misses it — e.g.
+    // 2027-01-23, a make-up OPEN Saturday — so it is handled here
+    // with the same in-hours / out-of-hours wording as the regular
+    // open-day branch (the Nov/Dec 'open' days read exactly as
+    // before, when they fell through to that branch).
     var rs = realStatus(today);
-    if (rs && rs !== 'open'){
+    if (rs === 'open'){
+      var om = now.getHours() * 60 + now.getMinutes();
+      if (om >= 600 && om < 1140){
+        setBoard('state-open', '営業中！', '本日 19:00まで開いてます');
+      } else {
+        setBoard('state-today', '本日営業日！', '10:00〜19:00');
+      }
+      return;
+    }
+    if (rs){
       if (rs === 'reserve'){ setBoard('state-real', '今日は予約できる日！', 'DM・LINEから予約してね'); return; }
       if (rs === 'reserve_am'){ setBoard('state-real', '今日は午前のみ予約OK！', 'DM・LINEから予約してね'); return; }
       if (rs === 'full'){ setBoard('state-real', '今日は予約いっぱい！', nextOpenText()); return; }
@@ -3277,6 +3315,7 @@
       if (rs === 'reserve_no'){ setBoard('state-real', '今日は予約できない日', nextOpenText()); return; }
       if (rs === 'work'){ setBoard('state-real', '今日は作業日', nextOpenText()); return; }
       if (rs === 'event_out2'){ setBoard('state-event', '今日は出店日！', 'ながいひるに出店してます'); return; }
+      if (rs === 'event_out3'){ setBoard('state-event', '今日は出店日！', 'お店はお休みです'); return; }
     }
     // 2) Regular open day: inside / outside 10:00-19:00
     if (isOpenDay(today)){
@@ -3288,10 +3327,12 @@
       }
       return;
     }
-    // 3) Any other day: next opening day (regular day or event day)
+    // 3) Any other day: next opening day (regular day or event day;
+    //    real data wins the same way as in nextOpenText)
     for (var i = 1; i <= 62; i++){
       var d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
-      if (isOpenDay(d) || events[dateKey(d)]){
+      var drs = realStatus(d);
+      if (events[dateKey(d)] || (drs ? drs === 'open' : isOpenDay(d))){
         setBoard('state-next', '次の営業日は' + fmtD.format(d) + '（' + fmtW.format(d) + '）', 'ほかの日は予約営業できます');
         return;
       }
@@ -3611,8 +3652,8 @@
         events[el.getAttribute('data-date')] = true;
       });
     }
-    // Real schedule data (2026-11 / 2026-12), same tables as
-    // EXPERIMENT A-2: an entry here wins over the rule-based
+    // Real schedule data (2026-11 / 2026-12 / 2027-01), same tables
+    // as EXPERIMENT A-2: an entry here wins over the rule-based
     // judgement; months without data fall back to the rules.
     var REAL_2026_11 = {
       '2026-11-01':'closed','2026-11-02':'reserve_am','2026-11-03':'reserve_am','2026-11-04':'reserve_am',
@@ -3633,6 +3674,15 @@
       '2026-12-24':'open','2026-12-25':'reserve','2026-12-26':'open','2026-12-27':'closed',
       '2026-12-28':'closed','2026-12-29':'reserve','2026-12-30':'closed'
     };
+    var REAL_2027_01 = {
+      '2027-01-01':'closed','2027-01-02':'closed','2027-01-03':'closed','2027-01-04':'closed','2027-01-05':'closed',
+      '2027-01-06':'work','2027-01-07':'open','2027-01-08':'reserve','2027-01-09':'reserve','2027-01-10':'closed',
+      '2027-01-11':'closed','2027-01-12':'work','2027-01-13':'work','2027-01-14':'open','2027-01-15':'reserve',
+      '2027-01-16':'reserve','2027-01-17':'reserve','2027-01-18':'reserve','2027-01-19':'work','2027-01-20':'work',
+      '2027-01-21':'open','2027-01-22':'reserve','2027-01-23':'open','2027-01-24':'event_out3','2027-01-25':'reserve',
+      '2027-01-26':'work','2027-01-27':'work','2027-01-28':'open','2027-01-29':'closed','2027-01-30':'closed',
+      '2027-01-31':'closed'
+    };
     function heroLine(){
       var now = new Date();
       var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -3643,7 +3693,7 @@
         if (emins >= 600 && emins < 1140) return '今日は営業日や！諏訪ノ森で待ってるで！';
         return 'いらっしゃい！おもちゃの村上へようこそ！';
       }
-      var rs = REAL_2026_11[dateKey(today)] || REAL_2026_12[dateKey(today)] || null;
+      var rs = REAL_2026_11[dateKey(today)] || REAL_2026_12[dateKey(today)] || REAL_2027_01[dateKey(today)] || null;
       if (rs){
         if (rs === 'open'){
           var omins = now.getHours() * 60 + now.getMinutes();
@@ -3660,6 +3710,7 @@
         if (rs === 'reserve_no') return '今日は予約あかん日やねん。また別の日に頼むな！';
         if (rs === 'work') return '今日は店長、作業中やで！お店はお休みや';
         if (rs === 'event_out2') return '今日はながいひるに出店してるで！お店はお休みや';
+        if (rs === 'event_out3') return '今日は出店してるで！お店はお休みや';
       }
       if (isOpenDay(today)){
         var mins = now.getHours() * 60 + now.getMinutes();
